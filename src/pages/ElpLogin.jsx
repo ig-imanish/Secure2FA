@@ -76,7 +76,7 @@ const ElpLogin = () => {
       const formData = new FormData();
       formData.append("file", selectedFile);
 
-      const response = await fetch("http://localhost:8080/api/v1/elp/login", {
+      const response = await fetch("https://api-service-secure2fa.bristohq.me/api/v1/elp/login", {
         method: "POST",
         body: formData,
       });

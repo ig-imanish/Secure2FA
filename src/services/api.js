@@ -1,5 +1,5 @@
 import CryptoJS from "crypto-js";
-const API_BASE_URL = "http://localhost:9000";
+const API_BASE_URL = "https://api-auth-secure2fa.bristohq.me";
 
 // Use CryptoJS to hash the pin and get the first 16 bytes as key
 function getAesKey(pin) {
@@ -547,7 +547,7 @@ export const premiumAPI = {
 };
 
 // SecureTOTP API endpoints (Base URL: http://localhost:8080)
-const TOTP_BASE_URL = "http://localhost:8080";
+const TOTP_BASE_URL = "https://api-service-secure2fa.bristohq.me";
 
 // Helper function to create TOTP headers with auth token
 const createTOTPHeaders = (includeAuth = true) => {

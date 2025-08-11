@@ -359,7 +359,7 @@ const AddToken = () => {
               uploadError.message.includes("Failed to fetch")
             ) {
               setApiError(
-                `Network error: Unable to connect to the server. Please ensure the SecureTOTP backend is running on http://localhost:8080 and CORS is properly configured.`
+                `Network error: Unable to connect to the server. Please ensure the SecureTOTP backend is running and CORS is properly configured.`
               );
               setIsProcessing(false);
               return;

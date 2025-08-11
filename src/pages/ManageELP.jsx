@@ -31,7 +31,7 @@ const ManageELP = () => {
     setLoading(true);
     try {
       // Check if user has an existing ELP
-      const response = await fetch("http://localhost:8080/api/v1/elp/status", {
+      const response = await fetch("https://api-service-secure2fa.bristohq.me/api/v1/elp/status", {
         method: "GET",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("authToken")}`,
@@ -72,7 +72,7 @@ const ManageELP = () => {
 
   const deleteELP = async () => {
     try {
-      const response = await fetch("http://localhost:8080/api/v1/elp/delete", {
+      const response = await fetch("https://api-service-secure2fa.bristohq.me/api/v1/elp/delete", {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("authToken")}`,

@@ -18,7 +18,7 @@ const ElpGenerate = () => {
 
     try {
       const response = await fetch(
-        "http://localhost:8080/api/v1/elp/generate",
+        "https://api-service-secure2fa.bristohq.me/api/v1/elp/generate",
         {
           method: "POST",
           headers: {

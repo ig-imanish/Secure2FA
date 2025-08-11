@@ -100,7 +100,7 @@ const Register = () => {
     const redirectUrl = encodeURIComponent(
       `${window.location.origin}/auth/token-handler`
     );
-    const googleOAuthUrl = `http://localhost:9000/oauth2/authorization/google?redirect_uri=${redirectUrl}`;
+    const googleOAuthUrl = `https://api-auth-secure2fa.bristohq.me/oauth2/authorization/google?redirect_uri=${redirectUrl}`;
     window.location.href = googleOAuthUrl;
   };
 
