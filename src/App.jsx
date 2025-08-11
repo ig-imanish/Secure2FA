@@ -23,6 +23,7 @@ import NotFound404 from "./pages/NotFound404";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import "./styles/themes/index.css";
+import { Analytics } from "@vercel/analytics/react";
 
 function App() {
   return (
@@ -141,6 +142,7 @@ function App() {
           />
         </Routes>
       </Router>
+      <Analytics />
     </ThemeProvider>
   );
 }
