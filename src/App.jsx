@@ -30,7 +30,6 @@ function App() {
     <ThemeProvider>
       <Router>
         <Routes>
-          <Route path="*" element={<NotFound404 />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -140,6 +139,8 @@ function App() {
               </ProtectedRoute>
             }
           />
+          {/* Catch-all route for 404 - must be last */}
+          <Route path="*" element={<NotFound404 />} />
         </Routes>
       </Router>
       <Analytics />
