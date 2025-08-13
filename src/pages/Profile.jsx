@@ -435,7 +435,7 @@ const Profile = () => {
                   <div className="avatar-section">
                     <div className="avatar-container">
                       <img
-                        src={userInfo.avatar || "/src/assets/my-av.webp"}
+                        src={userInfo.avatar || "/assets/defualt-user-av-lqUYh-bf.webp"}
                         alt="Profile Avatar"
                         className="profile-avatar"
                       />
