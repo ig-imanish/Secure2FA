@@ -510,9 +510,31 @@ export const userAPI = {
   },
 
   // Delete account with authentication
-  deleteAccount: async (authData) => {
+  deleteAccountWithPin: async (authData) => {
     const response = await fetch(
-      `${API_BASE_URL}/api/v1/users/profile/delete`,
+      `${API_BASE_URL}/api/v1/users/profile/delete-with-pin`,
+      {
+        method: "DELETE",
+        headers: createHeaders(),
+        body: JSON.stringify(authData),
+      }
+    );
+
+    // Clear auth data after successful deletion
+    if (response.ok) {
+      removeAuthToken();
+      // Clear all user data
+      if (typeof localStorage !== "undefined") {
+        localStorage.clear();
+      }
+    }
+
+    return handleResponse(response);
+  },
+
+  deleteAccountWithPassword: async (authData) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/v1/users/profile/delete-with-password`,
       {
         method: "DELETE",
         headers: createHeaders(),

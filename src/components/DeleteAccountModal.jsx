@@ -65,7 +65,7 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
         return true;
       } catch (err) {
         console.log(err);
-        
+
         setError("Invalid PIN. Please try again.");
         return false;
       }
@@ -100,16 +100,18 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
         confirmationText: "SUDO DELETE ACCOUNT",
       };
 
+      let result;
       if (isOAuthUser) {
         authData.pin = authValue;
+        result = await userAPI.deleteAccountWithPin(authData);
       } else {
         authData.password = authValue;
+        result = await userAPI.deleteAccountWithPassword(authData);
       }
-
-      await userAPI.deleteAccount(authData);
 
       // Show success message
       setError("");
+      console.log("Account deletion successful:", result);
 
       // Call success callback
       if (onSuccess) {
@@ -121,6 +123,7 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
         window.location.href = "/login";
       }, 2000);
     } catch (err) {
+      console.error("Account deletion failed:", err);
       setError(err.message || "Failed to delete account");
     } finally {
       setIsLoading(false);
