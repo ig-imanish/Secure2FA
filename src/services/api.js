@@ -511,11 +511,14 @@ export const userAPI = {
 
   // Delete account with authentication
   deleteAccount: async (authData) => {
-    const response = await fetch(`${API_BASE_URL}/api/v1/users/profile/delete`, {
-      method: "DELETE",
-      headers: createHeaders(),
-      body: JSON.stringify(authData),
-    });
+    const response = await fetch(
+      `${API_BASE_URL}/api/v1/users/profile/delete`,
+      {
+        method: "DELETE",
+        headers: createHeaders(),
+        body: JSON.stringify(authData),
+      }
+    );
 
     // Clear auth data after successful deletion
     if (response.ok) {

@@ -46,7 +46,7 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
 
   const validateAuth = async () => {
     setError("");
-    
+
     if (!authValue.trim()) {
       setError(isOAuthUser ? "PIN is required" : "Password is required");
       return false;
@@ -58,12 +58,14 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
         setError("PIN must be 6 digits");
         return false;
       }
-      
+
       try {
         // Verify PIN with TOTP service first (frontend verification)
         await pinAPI.verifyPin(authValue);
         return true;
       } catch (err) {
+        console.log(err);
+        
         setError("Invalid PIN. Please try again.");
         return false;
       }
@@ -95,7 +97,7 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
 
     try {
       const authData = {
-        confirmationText: "SUDO DELETE ACCOUNT"
+        confirmationText: "SUDO DELETE ACCOUNT",
       };
 
       if (isOAuthUser) {
@@ -105,20 +107,19 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
       }
 
       await userAPI.deleteAccount(authData);
-      
+
       // Show success message
       setError("");
-      
+
       // Call success callback
       if (onSuccess) {
         onSuccess();
       }
-      
+
       // Redirect to login after a short delay
       setTimeout(() => {
         window.location.href = "/login";
       }, 2000);
-      
     } catch (err) {
       setError(err.message || "Failed to delete account");
     } finally {
@@ -149,18 +150,38 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
               </div>
               <h3>This action cannot be undone!</h3>
               <div className="warning-list">
-                <p><strong>Deleting your account will permanently remove:</strong></p>
+                <p>
+                  <strong>
+                    Deleting your account will permanently remove:
+                  </strong>
+                </p>
                 <ul>
-                  <li><i className="ri-close-circle-line"></i> All your TOTP accounts and codes</li>
-                  <li><i className="ri-close-circle-line"></i> Your profile and settings</li>
-                  <li><i className="ri-close-circle-line"></i> Emergency login packages</li>
-                  <li><i className="ri-close-circle-line"></i> Account recovery options</li>
-                  <li><i className="ri-close-circle-line"></i> All associated data</li>
+                  <li>
+                    <i className="ri-close-circle-line"></i> All your TOTP
+                    accounts and codes
+                  </li>
+                  <li>
+                    <i className="ri-close-circle-line"></i> Your profile and
+                    settings
+                  </li>
+                  <li>
+                    <i className="ri-close-circle-line"></i> Emergency login
+                    packages
+                  </li>
+                  <li>
+                    <i className="ri-close-circle-line"></i> Account recovery
+                    options
+                  </li>
+                  <li>
+                    <i className="ri-close-circle-line"></i> All associated data
+                  </li>
                 </ul>
               </div>
               <div className="warning-note">
                 <i className="ri-information-line"></i>
-                <span>Make sure to backup any important data before proceeding.</span>
+                <span>
+                  Make sure to backup any important data before proceeding.
+                </span>
               </div>
             </div>
           )}
@@ -169,23 +190,29 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
             <div className="auth-step">
               <h3>Verify Your Identity</h3>
               <p>Enter your {isOAuthUser ? "PIN" : "password"} to continue:</p>
-              
+
               <div className="form-group">
                 <input
                   type={isOAuthUser ? "text" : "password"}
                   className="form-input"
-                  placeholder={isOAuthUser ? "Enter your 6-digit PIN" : "Enter your password"}
+                  placeholder={
+                    isOAuthUser
+                      ? "Enter your 6-digit PIN"
+                      : "Enter your password"
+                  }
                   value={authValue}
                   onChange={(e) => setAuthValue(e.target.value)}
                   maxLength={isOAuthUser ? 6 : undefined}
                   autoFocus
                 />
               </div>
-              
+
               {isOAuthUser && (
                 <div className="pin-note">
                   <i className="ri-information-line"></i>
-                  <span>This is the 6-digit PIN you use to access your TOTP codes</span>
+                  <span>
+                    This is the 6-digit PIN you use to access your TOTP codes
+                  </span>
                 </div>
               )}
             </div>
@@ -194,8 +221,10 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
           {step === 3 && (
             <div className="confirmation-step">
               <h3>Final Confirmation</h3>
-              <p>Type <strong>SUDO DELETE ACCOUNT</strong> to confirm deletion:</p>
-              
+              <p>
+                Type <strong>SUDO DELETE ACCOUNT</strong> to confirm deletion:
+              </p>
+
               <div className="form-group">
                 <input
                   type="text"
@@ -206,10 +235,12 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
                   autoFocus
                 />
               </div>
-              
+
               <div className="final-warning">
                 <i className="ri-skull-line"></i>
-                <span>This will immediately and permanently delete your account!</span>
+                <span>
+                  This will immediately and permanently delete your account!
+                </span>
               </div>
             </div>
           )}
@@ -226,11 +257,11 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
           <div className="step-indicator">
             <span className="step-info">Step {step} of 3</span>
           </div>
-          
+
           <div className="button-group">
             {step > 1 && (
-              <button 
-                className="btn btn-secondary" 
+              <button
+                className="btn btn-secondary"
                 onClick={handleBack}
                 disabled={isLoading}
               >
@@ -238,21 +269,25 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
                 Back
               </button>
             )}
-            
-            <button className="btn btn-outline" onClick={onClose} disabled={isLoading}>
+
+            <button
+              className="btn btn-outline"
+              onClick={onClose}
+              disabled={isLoading}
+            >
               Cancel
             </button>
-            
+
             {step === 1 && (
               <button className="btn btn-danger" onClick={handleNext}>
                 Continue
                 <i className="ri-arrow-right-line"></i>
               </button>
             )}
-            
+
             {step === 2 && (
-              <button 
-                className="btn btn-danger" 
+              <button
+                className="btn btn-danger"
                 onClick={handleAuthSubmit}
                 disabled={!authValue.trim() || isLoading}
               >
@@ -269,12 +304,14 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
                 )}
               </button>
             )}
-            
+
             {step === 3 && (
-              <button 
-                className="btn btn-danger" 
+              <button
+                className="btn btn-danger"
                 onClick={handleDeleteAccount}
-                disabled={isLoading || confirmationText !== "SUDO DELETE ACCOUNT"}
+                disabled={
+                  isLoading || confirmationText !== "SUDO DELETE ACCOUNT"
+                }
               >
                 {isLoading ? (
                   <>

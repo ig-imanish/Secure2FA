@@ -139,7 +139,7 @@
 }
 
 .confirmation-input {
-  font-family: 'Courier New', monospace;
+  font-family: "Courier New", monospace;
   text-align: center;
   font-weight: 600;
 }
@@ -249,8 +249,12 @@
 }
 
 @keyframes rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (max-width: 768px) {
@@ -258,17 +262,17 @@
     width: 95%;
     margin: 20px auto;
   }
-  
+
   .modal-header,
   .modal-body,
   .modal-footer {
     padding: 16px;
   }
-  
+
   .button-group {
     flex-wrap: wrap;
   }
-  
+
   .btn {
     flex: 1;
     min-width: 120px;
