@@ -508,6 +508,36 @@ export const userAPI = {
 
     return handleResponse(response);
   },
+
+  // Delete account with authentication
+  deleteAccount: async (authData) => {
+    const response = await fetch(`${API_BASE_URL}/api/v1/users/profile/delete`, {
+      method: "DELETE",
+      headers: createHeaders(),
+      body: JSON.stringify(authData),
+    });
+
+    // Clear auth data after successful deletion
+    if (response.ok) {
+      removeAuthToken();
+      // Clear all user data
+      if (typeof localStorage !== "undefined") {
+        localStorage.clear();
+      }
+    }
+
+    return handleResponse(response);
+  },
+
+  // Check if user is OAuth user
+  checkIsOAuthUser: async () => {
+    const response = await fetch(`${API_BASE_URL}/api/v1/users/is-oauth`, {
+      method: "GET",
+      headers: createHeaders(),
+    });
+
+    return handleResponse(response);
+  },
 };
 
 // Premium API endpoints

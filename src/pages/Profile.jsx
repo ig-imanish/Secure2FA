@@ -348,6 +348,25 @@ const Profile = () => {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    if (window.confirm("Are you sure you want to delete your account? This action cannot be undone.")) {
+      setLoading(true);
+      try {
+        await userAPI.deleteAccount();
+        setSuccessMessage("Account deleted successfully.");
+        setTimeout(() => {
+          // Redirect to login or home page after deletion
+          window.location.href = "/login";
+        }, 2000);
+      } catch (error) {
+        console.error("Error deleting account:", error);
+        setApiError("Failed to delete account. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
   return (
     <div className="profile-container">
       {loading ? (
@@ -750,7 +769,7 @@ const Profile = () => {
                         <h3>Delete Account</h3>
                         <p>Permanently delete your account and all data</p>
                       </div>
-                      <button className="delete-button">
+                      <button className="delete-button" onClick={handleDeleteAccount}>
                         <i className="fas fa-trash"></i>
                         Delete
                       </button>

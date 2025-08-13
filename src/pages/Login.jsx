@@ -56,10 +56,11 @@ const Login = () => {
 
   const handleGoogleLogin = () => {
     // Redirect URL should point to our token handler
-    const redirectUrl = encodeURIComponent(
-      `${window.location.origin}/auth/token-handler`
-    );
-    const googleOAuthUrl = `https://api-auth-secure2fa.bristohq.me/oauth2/authorization/google?redirect_uri=${redirectUrl}`;
+    // const redirectUrl = encodeURIComponent(
+    //   `${window.location.origin}/auth/token-handler`
+    // );
+    // Use HTTPS for production OAuth
+    const googleOAuthUrl = `https://api-auth-secure2fa.bristohq.me/oauth2/authorization/google`;
     window.location.href = googleOAuthUrl;
   };
 
