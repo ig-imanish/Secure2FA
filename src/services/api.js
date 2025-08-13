@@ -509,7 +509,7 @@ export const userAPI = {
     return handleResponse(response);
   },
 
-  // Delete account with authentication
+  // Delete account with PIN (for OAuth users)
   deleteAccountWithPin: async (authData) => {
     const response = await fetch(
       `${API_BASE_URL}/api/v1/users/profile/delete-with-pin`,
@@ -532,6 +532,7 @@ export const userAPI = {
     return handleResponse(response);
   },
 
+  // Delete account with password (for local users)
   deleteAccountWithPassword: async (authData) => {
     const response = await fetch(
       `${API_BASE_URL}/api/v1/users/profile/delete-with-password`,
@@ -554,12 +555,40 @@ export const userAPI = {
     return handleResponse(response);
   },
 
+  // Legacy delete account function (kept for compatibility)
+  deleteAccount: async (authData) => {
+    // This function now routes to the appropriate endpoint based on auth data
+    if (authData.pin) {
+      return userAPI.deleteAccountWithPin(authData);
+    } else if (authData.password) {
+      return userAPI.deleteAccountWithPassword(authData);
+    } else {
+      throw new Error(
+        "Either PIN or password is required for account deletion"
+      );
+    }
+  },
+
   // Check if user is OAuth user
   checkIsOAuthUser: async () => {
     const response = await fetch(`${API_BASE_URL}/api/v1/users/is-oauth`, {
       method: "GET",
       headers: createHeaders(),
     });
+
+    return handleResponse(response);
+  },
+
+  // Verify password (for local users)
+  verifyPassword: async (password) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/v1/users/verify-password`,
+      {
+        method: "POST",
+        headers: createHeaders(),
+        body: JSON.stringify({ password }),
+      }
+    );
 
     return handleResponse(response);
   },

@@ -46,9 +46,11 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
 
   const validateAuth = async () => {
     setError("");
+    setIsLoading(true);
 
     if (!authValue.trim()) {
       setError(isOAuthUser ? "PIN is required" : "Password is required");
+      setIsLoading(false);
       return false;
     }
 
@@ -56,26 +58,50 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
       // Validate PIN format
       if (!/^\d{6}$/.test(authValue)) {
         setError("PIN must be 6 digits");
+        setIsLoading(false);
         return false;
       }
 
       try {
         // Verify PIN with TOTP service first (frontend verification)
+        console.log("Verifying PIN with TOTP service...");
         await pinAPI.verifyPin(authValue);
+        console.log("PIN verification successful");
+        setIsLoading(false);
         return true;
       } catch (err) {
-        console.log(err);
-
+        console.error("PIN verification failed:", err);
         setError("Invalid PIN. Please try again.");
+        setIsLoading(false);
         return false;
       }
     } else {
-      // For password, just validate format for now
+      // For password, validate format and verify with backend
       if (authValue.length < 8) {
         setError("Password must be at least 8 characters long");
+        setIsLoading(false);
         return false;
       }
-      return true; // Password will be verified in backend
+
+      try {
+        // Verify password with backend (frontend verification)
+        console.log("Verifying password with backend...");
+        const result = await userAPI.verifyPassword(authValue);
+        if (result.valid) {
+          console.log("Password verification successful");
+          setIsLoading(false);
+          return true;
+        } else {
+          setError("Invalid password. Please try again.");
+          setIsLoading(false);
+          return false;
+        }
+      } catch (err) {
+        console.error("Password verification failed:", err);
+        setError("Invalid password. Please try again.");
+        setIsLoading(false);
+        return false;
+      }
     }
   };
 
