@@ -1,6 +1,7 @@
 .notfound-wrapper {
   height: 100vh;
   min-height: 70vh;
+  background: #050215;
   background-image: url("../../assets/404.webp");
   background-size: cover;
   background-position: center;
