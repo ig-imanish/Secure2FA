@@ -4,10 +4,12 @@ import Sidebar from "../components/Sidebar";
 import DisplayCards from "../components/DisplayCards";
 import PinReqMessage from "../components/PinReqMessage";
 import Footer from "../components/Footer";
+
 import { SkeletonDashboard } from "../components/Skeleton";
+// import { userAPI } from "../services/api";
+
 function Dashboard() {
   const [sidebarActive, setSidebarActive] = useState(false);
-  // In your parent component
   const [showCards, setShowCards] = useState(false);
   const [enteredPin, setEnteredPin] = useState("");
 
@@ -19,6 +21,24 @@ function Dashboard() {
   const toggleSidebar = () => {
     setSidebarActive(!sidebarActive);
   };
+
+  // useEffect(() => {
+  //   checkVerificationStatus();
+  // }, []);
+
+  // const checkVerificationStatus = async () => {
+  //   try {
+  //     const userInfo = await userAPI.getCurrentUser();
+  //     setVerificationStatus({ isVerified: userInfo.verified || false });
+  //   } catch (err) {
+  //     console.error("Failed to check verification status:", err);
+  //     setVerificationStatus({ isVerified: false });
+  //   }
+  // };
+
+  // const handleVerificationUpdate = (isVerified) => {
+  //   setVerificationStatus((prev) => ({ ...prev, isVerified }));
+  // };
 
   return (
     <>
@@ -32,17 +52,13 @@ function Dashboard() {
         <div className="content">
           <h1>Dashboard</h1>
           <p>Welcome to your dashboard!</p>
-          {/* <DisplayCards /> */}
           {!showCards ? (
             <PinReqMessage onPinVerified={handlePinVerified} />
           ) : (
             <div>
-              {/* Your sensitive 2FA cards here */}
               <DisplayCards enteredPin={enteredPin} />
             </div>
           )}
-
-          {/* <PinReqMessage /> */}
         </div>
         <Footer />
       </div>

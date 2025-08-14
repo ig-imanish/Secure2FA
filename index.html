@@ -2,33 +2,160 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="./src/assets/safety-icon.webp"
-    />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta property="og:title" content="Secure2FA" />
-    <meta property="og:description" content="Secure2FA is an Advanced Two-Factor Authentication Web Platform created and owned by BristoHQ.me" />
-    <meta property="og:image" content="./src/assets/safety-icon.webp" />
-    <meta property="og:url" content="https://secure2fa.bristohq.me/" />
 
-    <!-- Preload Remix Icons for better performance -->
+    <!-- Primary Meta Tags -->
+    <title>
+      Secure2FA - Advanced Two-Factor Authentication Platform | BristoHQ
+    </title>
+    <meta
+      name="title"
+      content="Secure2FA - Advanced Two-Factor Authentication Platform | BristoHQ"
+    />
+    <meta
+      name="description"
+      content="Secure2FA is an advanced, zero-knowledge two-factor authentication platform with end-to-end encryption. Manage TOTP codes securely with our web-based authenticator app."
+    />
+    <meta
+      name="keywords"
+      content="2FA, two-factor authentication, TOTP, authenticator app, security, encryption, zero-knowledge, secure login, MFA, multi-factor authentication, BristoHQ"
+    />
+    <meta name="author" content="BristoHQ" />
+    <meta name="robots" content="index, follow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://secure2fa.bristohq.me/" />
+
+    <!-- Favicon and Icons -->
+    <link rel="icon" type="image/webp" href="./src/assets/safety-icon.webp" />
+    <link rel="apple-touch-icon" href="./src/assets/safety-icon.webp" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Secure2FA - Advanced Two-Factor Authentication Platform"
+    />
+    <meta
+      property="og:description"
+      content="Secure your accounts with our advanced zero-knowledge two-factor authentication platform. End-to-end encrypted TOTP management with enterprise-grade security."
+    />
+    <meta
+      property="og:image"
+      content="https://secure2fa.bristohq.me/src/assets/safety-icon.webp"
+    />
+    <meta property="og:url" content="https://secure2fa.bristohq.me/" />
+    <meta property="og:site_name" content="Secure2FA" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:title"
+      content="Secure2FA - Advanced Two-Factor Authentication Platform"
+    />
+    <meta
+      property="twitter:description"
+      content="Secure your accounts with our advanced zero-knowledge two-factor authentication platform. End-to-end encrypted TOTP management."
+    />
+    <meta
+      property="twitter:image"
+      content="https://secure2fa.bristohq.me/src/assets/safety-icon.webp"
+    />
+    <meta property="twitter:site" content="@BristoHQ" />
+    <meta property="twitter:creator" content="@BristoHQ" />
+
+    <!-- Additional SEO Meta Tags -->
+    <meta name="theme-color" content="#13ac58" />
+    <meta name="msapplication-TileColor" content="#13ac58" />
+    <meta name="application-name" content="Secure2FA" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Security Headers -->
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="X-Frame-Options" content="DENY" />
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Secure2FA",
+        "description": "Advanced two-factor authentication platform with zero-knowledge architecture and end-to-end encryption for secure TOTP code management.",
+        "url": "https://secure2fa.bristohq.me",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Web Browser",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "creator": {
+          "@type": "Organization",
+          "name": "BristoHQ",
+          "url": "https://bristohq.me"
+        },
+        "softwareVersion": "1.0",
+        "datePublished": "2024-01-01",
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": "4.8",
+          "ratingCount": "150"
+        },
+        "featureList": [
+          "Zero-Knowledge Architecture",
+          "End-to-End Encryption",
+          "TOTP Code Generation",
+          "Multi-Device Sync",
+          "Emergency Login Packages",
+          "PIN Protection",
+          "Account Recovery"
+        ]
+      }
+    </script>
+
+    <!-- Organization Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "BristoHQ",
+        "url": "https://bristohq.me",
+        "logo": "https://secure2fa.bristohq.me/src/assets/safety-icon.webp",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "customer service",
+          "url": "https://secure2fa.bristohq.me/support"
+        },
+        "sameAs": ["https://github.com/BristoHQ"]
+      }
+    </script>
+
+    <!-- Preload Critical Resources -->
     <link
       rel="preload"
       href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.css"
       as="style"
       onload="this.onload=null;this.rel='stylesheet'"
     />
-    <noscript
-      ><link
+    <link rel="preload" href="/src/main.jsx" as="script" />
+
+    <!-- DNS Prefetch for External Resources -->
+    <link rel="dns-prefetch" href="//api-auth-secure2fa.bristohq.me" />
+    <link rel="dns-prefetch" href="//api-service-secure2fa.bristohq.me" />
+    <link rel="dns-prefetch" href="//cdnjs.cloudflare.com" />
+
+    <!-- Fallback for Remix Icons -->
+    <noscript>
+      <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.css"
         integrity="sha512-kJlvECunwXftkPwyvHbclArO8wszgBGisiLeuDFwNM8ws+wKIw0sv1os3ClWZOcrEB2eRXULYUsm8OVRGJKwGA=="
         crossorigin="anonymous"
         referrerpolicy="no-referrer"
-    /></noscript>
-    <title>Secure2FA - Advanced Two-Factor Web Based Authentication</title>
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { userAPI } from "../services/api";
+import { userAPI, authAPI } from "../services/api";
 import { getUserInfoFromToken, cleanupLocalStorage } from "../utils/tokenUtils";
 import { usePinStatus } from "../hooks/usePinStatus";
-// import { resetPinReminderSettings } from "../hooks/usePinStatus";
-import { SkeletonPage } from "../components/Skeleton";
 import "../styles/components/Profile.css";
 
 const Profile = () => {
@@ -24,6 +22,7 @@ const Profile = () => {
     avatar: null,
     avatarFile: null, // Store the actual file for upload
     displayName: "",
+    verified: false, // Add verified status
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -42,6 +41,10 @@ const Profile = () => {
 
   // Get PIN status
   const { hasPinSetup, loading: pinStatusLoading } = usePinStatus();
+
+  // Add verification state
+  const [verificationLoading, setVerificationLoading] = useState(false);
+  const [verificationMessage] = useState("");
 
   // Fetch user data on component mount
   useEffect(() => {
@@ -92,6 +95,7 @@ const Profile = () => {
               userInfo?.displayName ||
               currentUser?.displayName ||
               "",
+            verified: currentUser?.verified || userInfo?.verified || false,
           };
 
           console.log("Profile - Processed user data:", userData);
@@ -133,6 +137,7 @@ const Profile = () => {
             tokenUserInfo?.username ||
             tokenUserInfo?.preferred_username ||
             "",
+          verified: false, // Default to unverified for fallback
         };
 
         setUserInfo(fallbackData);
@@ -144,6 +149,36 @@ const Profile = () => {
 
     fetchUserData();
   }, [navigate]);
+
+  // Handle email verification
+  const handleResendVerification = async () => {
+    setVerificationLoading(true);
+    setApiError("");
+
+    try {
+      await authAPI.resendOTP(userInfo.email);
+
+      // Store email for verification page
+      localStorage.setItem("verificationEmail", userInfo.email);
+      localStorage.setItem("verificationContext", "profile");
+
+      // Redirect to verification page
+      navigate("/verify-email");
+    } catch (error) {
+      console.error("Error sending verification email:", error);
+      setApiError("Failed to send verification email. Please try again.");
+    } finally {
+      setVerificationLoading(false);
+    }
+  };
+
+  // Handle verification status update
+  // const handleVerificationUpdate = (isVerified) => {
+  //   setUserInfo((prev) => ({ ...prev, verified: isVerified }));
+  //   if (originalUserInfo) {
+  //     setOriginalUserInfo((prev) => ({ ...prev, verified: isVerified }));
+  //   }
+  // };
 
   const handleSaveProfile = async () => {
     try {
@@ -349,7 +384,11 @@ const Profile = () => {
   };
 
   const handleDeleteAccount = async () => {
-    if (window.confirm("Are you sure you want to delete your account? This action cannot be undone.")) {
+    if (
+      window.confirm(
+        "Are you sure you want to delete your account? This action cannot be undone."
+      )
+    ) {
       setLoading(true);
       try {
         await userAPI.deleteAccount();
@@ -369,6 +408,8 @@ const Profile = () => {
 
   return (
     <div className="profile-container">
+     
+
       {loading ? (
         <>
           <h1>Loading...</h1>
@@ -391,6 +432,13 @@ const Profile = () => {
             <div className="api-success">
               <i className="fas fa-check-circle"></i>
               {successMessage}
+            </div>
+          )}
+
+          {verificationMessage && (
+            <div className="api-success">
+              <i className="fas fa-check-circle"></i>
+              {verificationMessage}
             </div>
           )}
 
@@ -418,6 +466,62 @@ const Profile = () => {
           <div className="profile-content">
             {activeTab === "account" && (
               <div className="account-tab">
+                {/* Email Verification Card */}
+                {!userInfo.verified && (
+                  <div className="profile-card verification-card">
+                    <div className="card-header">
+                      <h2>
+                        <i className="fas fa-exclamation-triangle"></i>
+                        Email Verification Required
+                      </h2>
+                    </div>
+
+                    <div className="verification-content">
+                      <p>
+                        Your email address <strong>{userInfo.email}</strong> is
+                        not verified.
+                      </p>
+                      <p>Please verify your email to:</p>
+                      <ul className="verification-benefits">
+                        <li>
+                          <i className="fas fa-check"></i> Secure your account
+                        </li>
+                        <li>
+                          <i className="fas fa-check"></i> Enable password reset
+                        </li>
+                        <li>
+                          <i className="fas fa-check"></i> Receive important
+                          notifications
+                        </li>
+                        <li>
+                          <i className="fas fa-check"></i> Access all platform
+                          features
+                        </li>
+                      </ul>
+
+                      <div className="verification-actions">
+                        <button
+                          onClick={handleResendVerification}
+                          disabled={verificationLoading}
+                          className="verify-email-btn"
+                        >
+                          {verificationLoading ? (
+                            <>
+                              <i className="fas fa-spinner fa-spin"></i>
+                              Sending...
+                            </>
+                          ) : (
+                            <>
+                              <i className="fas fa-envelope"></i>
+                              Send Verification Email
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="profile-card">
                   <div className="card-header">
                     <h2>Account Information</h2>
@@ -435,7 +539,10 @@ const Profile = () => {
                   <div className="avatar-section">
                     <div className="avatar-container">
                       <img
-                        src={userInfo.avatar || "/assets/defualt-user-av-lqUYh-bf.webp"}
+                        src={
+                          userInfo.avatar ||
+                          "/src/assets/defualt-user-av.webp"
+                        }
                         alt="Profile Avatar"
                         className="profile-avatar"
                       />
@@ -495,18 +602,42 @@ const Profile = () => {
 
                     <div className="form-group">
                       <label>Email Address</label>
-                      <input
-                        type="email"
-                        value={userInfo.email}
-                        onChange={(e) =>
-                          setUserInfo((prev) => ({
-                            ...prev,
-                            email: e.target.value,
-                          }))
-                        }
-                        disabled={!isEditing}
-                        className="form-input"
-                      />
+                      <div className="email-input-container">
+                        <input
+                          type="email"
+                          value={userInfo.email}
+                          onChange={(e) =>
+                            setUserInfo((prev) => ({
+                              ...prev,
+                              email: e.target.value,
+                            }))
+                          }
+                          disabled={!isEditing}
+                          className="form-input"
+                        />
+                        <div className="email-status">
+                          {userInfo.verified ? (
+                            <span className="verified-badge">
+                              <i className="fas fa-check-circle"></i>
+                              Verified
+                            </span>
+                          ) : (
+                            <span className="unverified-badge">
+                              <i className="fas fa-exclamation-circle"></i>
+                              Not Verified
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {!userInfo.verified && (
+                        <div className="email-help-text">
+                          <i className="fas fa-info-circle"></i>
+                          <span>
+                            Please verify your email address to secure your
+                            account
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="form-group">
@@ -769,7 +900,10 @@ const Profile = () => {
                         <h3>Delete Account</h3>
                         <p>Permanently delete your account and all data</p>
                       </div>
-                      <button className="delete-button" onClick={handleDeleteAccount}>
+                      <button
+                        className="delete-button"
+                        onClick={handleDeleteAccount}
+                      >
                         <i className="fas fa-trash"></i>
                         Delete
                       </button>

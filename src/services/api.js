@@ -204,7 +204,24 @@ export const authAPI = {
       }),
     });
 
-    return handleResponse(response);
+    const result = await handleResponse(response);
+
+    // If verification is successful and user has auth token, update their verification status
+    if (result && getAuthToken()) {
+      try {
+        // Refresh user data to get updated verification status
+        const updatedUser = await userAPI.getCurrentUser();
+        // This will help update the frontend state
+        if (updatedUser.verified) {
+          // User is now verified
+          console.log("User verification status updated");
+        }
+      } catch (error) {
+        console.log("Could not refresh user data after verification:", error);
+      }
+    }
+
+    return result;
   },
 
   // Resend OTP
@@ -893,18 +910,73 @@ export const totpAPI = {
 
   // Add new account
   addAccount: async (nickname, issuer, secret, logoUrl = null) => {
-    const response = await fetch(`${TOTP_BASE_URL}/api/v1/accounts`, {
-      method: "POST",
-      headers: createTOTPHeaders(),
-      body: JSON.stringify({
-        nickname,
-        issuer,
-        secret,
-        logoUrl,
-      }),
+    console.log("totpAPI.addAccount called with:", {
+      nickname,
+      issuer,
+      secret: secret ? secret.substring(0, 10) + "..." : "null",
+      logoUrl,
     });
 
-    return handleTOTPResponse(response);
+    if (!nickname || !issuer || !secret) {
+      throw new Error("Nickname, issuer, and secret are required");
+    }
+
+    const requestBody = {
+      nickname: nickname.trim(),
+      issuer: issuer.trim(),
+      secret: secret.trim(),
+      logoUrl: logoUrl || null,
+    };
+
+    console.log("Request body:", {
+      ...requestBody,
+      secret: requestBody.secret.substring(0, 10) + "...",
+    });
+
+    try {
+      const response = await fetch(`${TOTP_BASE_URL}/api/v1/accounts`, {
+        method: "POST",
+        headers: createTOTPHeaders(),
+        body: JSON.stringify(requestBody),
+      });
+
+      console.log("Add account response status:", response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Add account error response:", errorText);
+
+        // Try to parse as JSON for structured error
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(
+            errorData.message ||
+              errorData.error ||
+              `HTTP ${response.status}: ${errorText}`
+          );
+        } catch (parseError) {
+          // If not JSON, use the raw text
+          console.log(parseError);
+          throw new Error(
+            `HTTP ${response.status}: ${errorText || response.statusText}`
+          );
+        }
+      }
+
+      const result = await response.json();
+      console.log("Add account success:", result);
+      return result;
+    } catch (error) {
+      console.error("Network or other error in addAccount:", error);
+
+      if (error.name === "TypeError" && error.message.includes("fetch")) {
+        throw new Error(
+          "Network error: Unable to connect to the TOTP service. Please ensure the backend is running."
+        );
+      }
+
+      throw error;
+    }
   },
 
   // Get current TOTP codes

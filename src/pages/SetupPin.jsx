@@ -252,7 +252,7 @@ const SetupPin = () => {
                 >
                   {isLoading ? (
                     <>
-                      <Skeleton width="20px" height="20px" />
+                    
                       <span>Creating PIN...</span>
                     </>
                   ) : (

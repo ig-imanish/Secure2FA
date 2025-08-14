@@ -1,5 +1,5 @@
 import "./App.css";
-import Dashboard from "./pages/dashboard";
+import Dashboard from "./pages/Dashboard";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";

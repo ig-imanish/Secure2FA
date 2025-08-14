@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { authAPI } from "../services/api";
+import { authAPI, userAPI } from "../services/api";
 import Skeleton from "../components/Skeleton";
 import "../styles/components/VerifyEmail.css";
 
@@ -11,17 +11,35 @@ const VerifyEmail = () => {
   const [resendTimer, setResendTimer] = useState(59);
   const [canResend, setCanResend] = useState(false);
   const [userEmail, setUserEmail] = useState("");
+  const [verificationContext, setVerificationContext] =
+    useState("registration"); // "registration" or "profile"
 
   const navigate = useNavigate();
 
-  // Get email from localStorage or redirect to register
+  // Get email and context from localStorage
   useEffect(() => {
-    const email = localStorage.getItem("registrationEmail");
-    if (!email) {
-      navigate("/register");
+    const registrationEmail = localStorage.getItem("registrationEmail");
+    const verificationEmail = localStorage.getItem("verificationEmail");
+    const context =
+      localStorage.getItem("verificationContext") || "registration";
+
+    if (verificationEmail && context === "profile") {
+      // User coming from profile verification
+      setUserEmail(verificationEmail);
+      setVerificationContext("profile");
+    } else if (registrationEmail && context === "registration") {
+      // User coming from registration
+      setUserEmail(registrationEmail);
+      setVerificationContext("registration");
+    } else {
+      // No valid email found, redirect based on context
+      if (context === "profile") {
+        navigate("/profile");
+      } else {
+        navigate("/register");
+      }
       return;
     }
-    setUserEmail(email);
   }, [navigate]);
 
   // Countdown timer for resend button
@@ -66,9 +84,28 @@ const VerifyEmail = () => {
     try {
       await authAPI.verifyOTP(userEmail, otp);
 
-      // Clear registration email and navigate to setup
-      localStorage.removeItem("registrationEmail");
-      navigate("/setup-account");
+      // Clear stored data
+      localStorage.removeItem("verificationEmail");
+      localStorage.removeItem("verificationContext");
+
+      if (verificationContext === "registration") {
+        localStorage.removeItem("registrationEmail");
+        navigate("/setup-account");
+      } else {
+        // Profile verification completed
+        localStorage.removeItem("registrationEmail");
+
+        // Show success message and redirect back to profile
+        setError("");
+        setTimeout(() => {
+          navigate("/profile", {
+            state: {
+              message: "Email verified successfully!",
+              verified: true,
+            },
+          });
+        }, 2000);
+      }
     } catch (err) {
       setError(err.message || "Invalid OTP. Please try again.");
     } finally {
@@ -83,16 +120,28 @@ const VerifyEmail = () => {
     setResendTimer(59);
     setError("");
 
-    let res;
     try {
-      res = await authAPI.resendOTP(userEmail);
-      console.log("OTP resent successfully:", res);
+      await authAPI.resendOTP(userEmail);
+      console.log("OTP resent successfully");
     } catch (err) {
-      console.log("OTP err:", err);
+      console.log("OTP error:", err);
       setError(err.message || "Failed to resend OTP. Please try again.");
       setCanResend(true);
       setResendTimer(0);
     }
+  };
+
+  const handleBackToProfile = () => {
+    // Clear stored data and go back to profile
+    localStorage.removeItem("verificationEmail");
+    localStorage.removeItem("verificationContext");
+    navigate("/profile");
+  };
+
+  const handleBackToRegister = () => {
+    // Clear stored data and go back to register
+    localStorage.removeItem("registrationEmail");
+    navigate("/register");
   };
 
   return (
@@ -107,6 +156,11 @@ const VerifyEmail = () => {
             We've sent a 6-digit verification code to
           </p>
           <p className="user-email">{userEmail}</p>
+          {verificationContext === "profile" && (
+            <p className="verification-note">
+              Complete email verification to secure your account
+            </p>
+          )}
         </div>
 
         <form className="verify-form" onSubmit={handleVerifyOtp}>
@@ -136,13 +190,13 @@ const VerifyEmail = () => {
           >
             {isLoading ? (
               <>
-                <Skeleton width="20px" height="20px" />
-                <Skeleton variant="text" width="80px" />
+                <i className="ri-loader-4-line rotating"></i>
+                Verifying...
               </>
             ) : (
               <>
                 <i className="ri-check-line"></i>
-                Verify OTP
+                Verify Email
               </>
             )}
           </button>
@@ -158,6 +212,20 @@ const VerifyEmail = () => {
             </button>
           </div>
         </form>
+
+        <div className="verification-actions">
+          {verificationContext === "profile" ? (
+            <button onClick={handleBackToProfile} className="back-link">
+              <i className="ri-arrow-left-line"></i>
+              Back to Profile
+            </button>
+          ) : (
+            <button onClick={handleBackToRegister} className="back-link">
+              <i className="ri-arrow-left-line"></i>
+              Back to Registration
+            </button>
+          )}
+        </div>
 
         <div className="security-info">
           <i className="ri-information-line"></i>

@@ -13,6 +13,7 @@ const AddToken = () => {
     nickname: "",
     customIssuer: "",
     customLogo: null,
+    useCustomLogo: false, // Add flag for custom logo preference
   });
   const [selectedLogo, setSelectedLogo] = useState(null);
   const [customLogoFile, setCustomLogoFile] = useState(null);
@@ -177,7 +178,14 @@ const AddToken = () => {
   ];
 
   const handleInputChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    // Special handling for TOTP secret
+    if (field === "totpSecret") {
+      const cleanedValue = cleanTotpSecret(value);
+      setFormData((prev) => ({ ...prev, [field]: cleanedValue }));
+    } else {
+      setFormData((prev) => ({ ...prev, [field]: value }));
+    }
+
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
@@ -186,6 +194,10 @@ const AddToken = () => {
     if (field === "issuer" && value !== "Custom") {
       const issuer = defaultIssuers.find((i) => i.name === value);
       setSelectedLogo(issuer);
+      setFormData((prev) => ({ ...prev, useCustomLogo: false }));
+    } else if (field === "issuer" && value === "Custom") {
+      setSelectedLogo(null);
+      setFormData((prev) => ({ ...prev, useCustomLogo: false }));
     }
   };
 
@@ -277,37 +289,82 @@ const AddToken = () => {
     }
   };
 
+  // Function to validate Base32 string
+  const isValidBase32 = (str) => {
+    // Remove spaces and convert to uppercase
+    const cleanStr = str.replace(/[\s-]/g, "").toUpperCase();
+
+    // Base32 alphabet (RFC 4648) - must be non-empty
+    if (!cleanStr || cleanStr.length === 0) {
+      return false;
+    }
+
+    // Check if string contains only valid Base32 characters
+    const base32Regex = /^[A-Z2-7=]*$/;
+    if (!base32Regex.test(cleanStr)) {
+      return false;
+    }
+
+    // Remove padding for length check
+    const withoutPadding = cleanStr.replace(/=/g, "");
+
+    // Must have at least some content after removing padding
+    if (withoutPadding.length === 0) {
+      return false;
+    }
+
+    return true;
+  };
+
+  // Function to clean and format TOTP secret
+  const cleanTotpSecret = (secret) => {
+    // Remove spaces, hyphens, and convert to uppercase
+    return secret.replace(/[\s-]/g, "").toUpperCase();
+  };
+
   const validateForm = () => {
     const newErrors = {};
 
+    // TOTP Secret validation
     if (!formData.totpSecret.trim()) {
       newErrors.totpSecret = "TOTP secret is required";
-    } else if (formData.totpSecret.length < 16) {
-      newErrors.totpSecret = "TOTP secret must be at least 16 characters";
+    } else {
+      const cleanedSecret = cleanTotpSecret(formData.totpSecret);
+
+      if (cleanedSecret.length < 8) {
+        newErrors.totpSecret = "TOTP secret must be at least 8 characters";
+      } else if (cleanedSecret.length > 128) {
+        newErrors.totpSecret = "TOTP secret is too long (max 128 characters)";
+      } else if (!isValidBase32(cleanedSecret)) {
+        newErrors.totpSecret =
+          "Invalid TOTP secret. Must contain only letters A-Z and numbers 2-7";
+      }
     }
 
-    // Custom issuer validation
-    if (formData.issuer === "Custom") {
-      if (!formData.customIssuer.trim()) {
-        newErrors.customIssuer = "Custom issuer name is required";
-      } else if (formData.customIssuer.length < 3) {
-        newErrors.customIssuer = "Issuer must be at least 3 characters";
-      } else if (formData.customIssuer.length > 12) {
-        newErrors.customIssuer = "Issuer must be at most 12 characters";
-      }
+    // Issuer validation - either select from dropdown or enter custom
+    if (!formData.issuer) {
+      newErrors.issuer = "Please select an issuer";
+    } else if (formData.issuer === "Custom" && !formData.customIssuer.trim()) {
+      newErrors.customIssuer = "Custom issuer name is required";
+    } else if (
+      formData.issuer === "Custom" &&
+      formData.customIssuer.trim().length < 2
+    ) {
+      newErrors.customIssuer = "Issuer must be at least 2 characters";
+    } else if (
+      formData.issuer === "Custom" &&
+      formData.customIssuer.trim().length > 20
+    ) {
+      newErrors.customIssuer = "Issuer must be at most 20 characters";
     }
 
     // Nickname validation
     if (!formData.nickname.trim()) {
       newErrors.nickname = "Nickname is required";
-    } else if (formData.nickname.length < 3) {
-      newErrors.nickname = "Nickname must be at least 3 characters";
-    } else if (formData.nickname.length > 12) {
-      newErrors.nickname = "Nickname must be at most 12 characters";
-    }
-
-    if (!formData.issuer && !formData.customIssuer.trim()) {
-      newErrors.issuer = "Please select or enter an issuer";
+    } else if (formData.nickname.trim().length < 2) {
+      newErrors.nickname = "Nickname must be at least 2 characters";
+    } else if (formData.nickname.trim().length > 20) {
+      newErrors.nickname = "Nickname must be at most 20 characters";
     }
 
     setErrors(newErrors);
@@ -316,88 +373,117 @@ const AddToken = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validateForm()) {
-      setIsProcessing(true);
-      setApiError("");
 
-      try {
-        // Determine the issuer name and logo URL
-        const issuerName =
-          formData.issuer === "Custom"
-            ? formData.customIssuer
-            : formData.issuer;
+    console.log("Form submission started...");
+    console.log("Form data:", formData);
+    console.log("PIN exists:", pinExists);
 
-        let logoUrl = null;
+    // Check PIN first
+    if (!pinExists) {
+      setApiError("Please setup a PIN before adding tokens");
+      setShowPinSetupModal(true);
+      return;
+    }
 
-        // Handle logo upload for custom logos
-        if (formData.issuer === "Custom" && customLogoFile) {
-          try {
-            // Upload the custom logo file first
-            const uploadResponse = await totpAPI.uploadLogo(customLogoFile);
-            if (uploadResponse.success) {
-              logoUrl = uploadResponse.url;
-            } else {
-              throw new Error(uploadResponse.error || "Failed to upload logo");
-            }
-          } catch (uploadError) {
-            console.error("Logo upload failed:", uploadError);
+    if (!validateForm()) {
+      console.log("Form validation failed:", errors);
+      return;
+    }
 
-            // Handle specific error types
-            if (
-              uploadError.message.includes("413") ||
-              uploadError.message.includes("Content Too Large") ||
-              uploadError.message.includes("File too large")
-            ) {
-              setApiError(
-                `Logo file is too large. Please use an image smaller than 5MB.`
-              );
-              setIsProcessing(false);
-              return;
-            } else if (
-              uploadError.message.includes("CORS") ||
-              uploadError.message.includes("fetch") ||
-              uploadError.message.includes("Failed to fetch")
-            ) {
-              setApiError(
-                `Network error: Unable to connect to the server. Please ensure the SecureTOTP backend is running and CORS is properly configured.`
-              );
-              setIsProcessing(false);
-              return;
-            } else if (
-              uploadError.message.includes("415") ||
-              uploadError.message.includes("Unsupported")
-            ) {
-              setApiError(
-                `Unsupported file format. Please use JPG, PNG, GIF, or WebP images.`
-              );
-              setIsProcessing(false);
-              return;
-            } else {
-              // Continue without logo for other upload errors
-              setApiError(
-                `Warning: Logo upload failed (${uploadError.message}). Token will be created without logo.`
-              );
-            }
+    setIsProcessing(true);
+    setApiError("");
+
+    try {
+      // Determine the issuer name and logo URL
+      const issuerName =
+        formData.issuer === "Custom"
+          ? formData.customIssuer.trim()
+          : formData.issuer;
+
+      const nickname = formData.nickname.trim();
+      const secret = cleanTotpSecret(formData.totpSecret);
+
+      console.log("Processed values:", { issuerName, nickname, secret });
+
+      let logoUrl = null;
+
+      // Handle logo upload for custom logos
+      if (
+        formData.issuer === "Custom" &&
+        formData.useCustomLogo &&
+        customLogoFile
+      ) {
+        try {
+          console.log("Uploading custom logo...");
+          const uploadResponse = await totpAPI.uploadLogo(customLogoFile);
+          console.log("Logo upload response:", uploadResponse);
+
+          if (uploadResponse && uploadResponse.url) {
+            logoUrl = uploadResponse.url;
+            console.log("Logo uploaded successfully:", logoUrl);
           }
-        } else if (formData.issuer !== "Custom" && selectedLogo) {
-          // For default issuers, use the predefined logo URL
-          logoUrl = selectedLogo.logo;
+        } catch (uploadError) {
+          console.error("Logo upload failed:", uploadError);
+          // Continue without logo but show warning
+          setApiError(
+            `Warning: Logo upload failed. Token will be created without custom logo.`
+          );
         }
-
-        // Call the TOTP API to add the account
-        await totpAPI.addAccount(
-          formData.nickname,
-          issuerName,
-          formData.totpSecret,
-          logoUrl
-        );
-
-        setIsProcessing(false);
-        setShowSuccess(true);
-      } catch (error) {
-        setIsProcessing(false);
-        setApiError(error.message || "Failed to add token. Please try again.");
+      } else if (
+        formData.issuer !== "Custom" &&
+        selectedLogo &&
+        selectedLogo.logo
+      ) {
+        // For default issuers, use the predefined logo URL
+        logoUrl = selectedLogo.logo;
+        console.log("Using default logo:", logoUrl);
       }
+
+      console.log("Calling totpAPI.addAccount with:", {
+        nickname,
+        issuerName,
+        secret: secret.substring(0, 10) + "...", // Log partial secret for security
+        logoUrl,
+      });
+
+      // Call the TOTP API to add the account
+      const result = await totpAPI.addAccount(
+        nickname,
+        issuerName,
+        secret,
+        logoUrl
+      );
+      console.log("Add account result:", result);
+
+      setIsProcessing(false);
+      setShowSuccess(true);
+    } catch (error) {
+      console.error("Token addition failed:", error);
+      setIsProcessing(false);
+
+      // Provide more specific error messages
+      let errorMessage = "Failed to add token";
+
+      if (error.message.includes("401")) {
+        errorMessage = "Authentication failed. Please login again.";
+      } else if (error.message.includes("403")) {
+        errorMessage = "Access denied. Please check your permissions.";
+      } else if (
+        error.message.includes("network") ||
+        error.message.includes("fetch")
+      ) {
+        errorMessage =
+          "Network error. Please check your connection and ensure the backend service is running.";
+      } else if (
+        error.message.includes("duplicate") ||
+        error.message.includes("already exists")
+      ) {
+        errorMessage = "A token with this nickname and issuer already exists.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      setApiError(errorMessage);
     }
   };
 
@@ -556,12 +642,41 @@ const AddToken = () => {
                 onChange={(e) =>
                   handleInputChange("totpSecret", e.target.value)
                 }
-                placeholder="Enter your TOTP secret key"
+                placeholder="Enter your TOTP secret key (A-Z, 2-7 only)"
                 className={`form-input ${errors.totpSecret ? "error" : ""}`}
                 disabled={isProcessing}
               />
+              <div className="input-hint">
+                <i className="fas fa-info-circle"></i>
+                Secret must contain only letters A-Z and numbers 2-7. Spaces and
+                hyphens will be removed automatically.
+              </div>
               {errors.totpSecret && (
                 <div className="error-message">{errors.totpSecret}</div>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="nickname">
+                <i className="fas fa-tag"></i>
+                Nickname
+              </label>
+              <input
+                type="text"
+                id="nickname"
+                value={formData.nickname}
+                onChange={(e) => handleInputChange("nickname", e.target.value)}
+                placeholder="Enter a nickname for this token"
+                className={`form-input ${errors.nickname ? "error" : ""}`}
+                disabled={isProcessing}
+                maxLength={25}
+              />
+              <div className="input-hint">
+                <i className="fas fa-info-circle"></i>
+                Choose a unique name to identify this token (2-20 characters)
+              </div>
+              {errors.nickname && (
+                <div className="error-message">{errors.nickname}</div>
               )}
             </div>
 
@@ -570,6 +685,7 @@ const AddToken = () => {
                 <i className="fas fa-building"></i>
                 Issuer
               </label>
+
               <div className="issuer-selection">
                 <div className="issuer-grid">
                   {defaultIssuers.map((issuer) => (
@@ -601,126 +717,138 @@ const AddToken = () => {
                 </div>
 
                 {formData.issuer === "Custom" && (
-                  <input
-                    type="text"
-                    value={formData.customIssuer}
-                    onChange={(e) =>
-                      handleInputChange("customIssuer", e.target.value)
-                    }
-                    placeholder="Enter custom issuer name"
-                    className={`form-input custom-issuer-input ${
-                      errors.customIssuer ? "error" : ""
-                    }`}
-                    disabled={isProcessing}
-                    maxLength={14}
-                  />
+                  <div className="custom-issuer-section">
+                    <input
+                      type="text"
+                      value={formData.customIssuer}
+                      onChange={(e) =>
+                        handleInputChange("customIssuer", e.target.value)
+                      }
+                      placeholder="Enter custom issuer name"
+                      className={`form-input custom-issuer-input ${
+                        errors.customIssuer ? "error" : ""
+                      }`}
+                      disabled={isProcessing}
+                      maxLength={14}
+                    />
+
+                    <div className="custom-logo-option">
+                      <label className="checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={formData.useCustomLogo}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              useCustomLogo: e.target.checked,
+                            }))
+                          }
+                          disabled={isProcessing}
+                        />
+                        <span className="checkmark"></span>
+                        <span className="label-text">Upload custom logo</span>
+                      </label>
+                      <small className="help-text">
+                        Leave unchecked to use a default icon
+                      </small>
+                    </div>
+                  </div>
                 )}
               </div>
               {errors.issuer && (
                 <div className="error-message">{errors.issuer}</div>
               )}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="nickname">
-                <i className="fas fa-tag"></i>
-                Nickname
-              </label>
-              <input
-                type="text"
-                id="nickname"
-                value={formData.nickname}
-                onChange={(e) => handleInputChange("nickname", e.target.value)}
-                placeholder="Enter a nickname for this token"
-                className={`form-input ${errors.nickname ? "error" : ""}`}
-                disabled={isProcessing}
-                maxLength={14}
-              />
-              {errors.nickname && (
-                <div className="error-message">{errors.nickname}</div>
+              {errors.customIssuer && (
+                <div className="error-message">{errors.customIssuer}</div>
               )}
             </div>
 
-            <div className="form-group">
-              <label>
-                <i className="fas fa-image"></i>
-                Logo
-              </label>
-              <div className="logo-section">
-                <div className="current-logo">
-                  <div className="logo-preview">
-                    {selectedLogo ? (
-                      selectedLogo.isCustom ? (
-                        <img src={selectedLogo.logo} alt="Custom logo" />
+            {(formData.issuer !== "Custom" || formData.useCustomLogo) && (
+              <div className="form-group">
+                <label>
+                  <i className="fas fa-image"></i>
+                  Logo
+                </label>
+                <div className="logo-section">
+                  <div className="current-logo">
+                    <div className="logo-preview">
+                      {selectedLogo ? (
+                        selectedLogo.isCustom ? (
+                          <img src={selectedLogo.logo} alt="Custom logo" />
+                        ) : (
+                          <div
+                            className="preview-logo-container"
+                            style={{ backgroundColor: selectedLogo.color }}
+                          >
+                            <img
+                              src={selectedLogo.logo}
+                              alt={`${selectedLogo.name} logo`}
+                              className="preview-logo-img"
+                              onError={(e) =>
+                                handleImageError(
+                                  e,
+                                  selectedLogo.name.charAt(0),
+                                  "20px"
+                                )
+                              }
+                            />
+                          </div>
+                        )
                       ) : (
-                        <div
-                          className="preview-logo-container"
-                          style={{ backgroundColor: selectedLogo.color }}
-                        >
-                          <img
-                            src={selectedLogo.logo}
-                            alt={`${selectedLogo.name} logo`}
-                            className="preview-logo-img"
-                            onError={(e) =>
-                              handleImageError(
-                                e,
-                                selectedLogo.name.charAt(0),
-                                "20px"
-                              )
-                            }
-                          />
-                        </div>
-                      )
-                    ) : (
-                      <span>🔐</span>
-                    )}
+                        <span>🔐</span>
+                      )}
+                    </div>
+                    <div className="logo-info">
+                      <span>
+                        {selectedLogo ? selectedLogo.name : "Default"}
+                      </span>
+                      <small>Current logo</small>
+                    </div>
                   </div>
-                  <div className="logo-info">
-                    <span>{selectedLogo ? selectedLogo.name : "Default"}</span>
-                    <small>Current logo</small>
-                  </div>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => logoInputRef.current?.click()}
-                  className={`upload-logo-button ${
-                    isProcessing ? "btn-loading" : ""
-                  }`}
-                  disabled={isProcessing}
-                >
-                  {isProcessing ? (
-                    <>
-                      <div className="loading-spinner">
-                        <i className="ri-loader-4-line rotating"></i>
-                      </div>
-                      <span className="btn-text">Processing Image</span>
-                      <div className="loading-dots">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <i className="fas fa-upload"></i>
-                      Upload Custom Logo
-                    </>
+                  {formData.issuer === "Custom" && formData.useCustomLogo && (
+                    <button
+                      type="button"
+                      onClick={() => logoInputRef.current?.click()}
+                      className={`upload-logo-button ${
+                        isProcessing ? "btn-loading" : ""
+                      }`}
+                      disabled={isProcessing}
+                    >
+                      {isProcessing ? (
+                        <>
+                          <div className="loading-spinner">
+                            <i className="ri-loader-4-line rotating"></i>
+                          </div>
+                          <span className="btn-text">Processing Image</span>
+                          <div className="loading-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <i className="fas fa-upload"></i>
+                          Upload Custom Logo
+                        </>
+                      )}
+                    </button>
                   )}
-                </button>
 
-                <input
-                  ref={logoInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleCustomLogoUpload}
-                  className="hidden-input"
-                />
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCustomLogoUpload}
+                    className="hidden-input"
+                  />
+                </div>
+                {errors.logo && (
+                  <div className="error-message">{errors.logo}</div>
+                )}
               </div>
-              {errors.logo && (
-                <div className="error-message">{errors.logo}</div>
-              )}
-            </div>
+            )}
           </div>
 
           {apiError && (

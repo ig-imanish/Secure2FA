@@ -13,6 +13,7 @@ const Register = () => {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const navigate = useNavigate();
 
@@ -36,7 +37,7 @@ const Register = () => {
     }
   }, [navigate]);
 
-  // Password strength calculation
+  // Enhanced password strength calculation with uppercase requirement
   const getPasswordStrength = (password) => {
     let strength = 0;
     if (password.length >= 8) strength++;
@@ -51,6 +52,118 @@ const Register = () => {
     return "strong";
   };
 
+  // Validation functions
+  const validateFullName = (name) => {
+    const errors = [];
+    if (!name.trim()) {
+      errors.push("Full name is required");
+    } else if (name.trim().length < 2) {
+      errors.push("Full name must be at least 2 characters");
+    } else if (name.trim().length > 12) {
+      errors.push("Full name must not exceed 12 characters");
+    } else if (!/^[a-zA-Z\s'-]+$/.test(name.trim())) {
+      errors.push(
+        "Full name can only contain letters, spaces, hyphens, and apostrophes"
+      );
+    }
+    return errors;
+  };
+
+  const validateUsername = (username) => {
+    const errors = [];
+    if (!username.trim()) {
+      errors.push("Username is required");
+    } else if (username.length < 3) {
+      errors.push("Username must be at least 3 characters");
+    } else if (username.length > 20) {
+      errors.push("Username must not exceed 20 characters");
+    } else if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+      errors.push(
+        "Username can only contain letters, numbers, and underscores"
+      );
+    }
+    return errors;
+  };
+
+  const validateEmail = (email) => {
+    const errors = [];
+    if (!email.trim()) {
+      errors.push("Email is required");
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.push("Please enter a valid email address");
+    }
+    return errors;
+  };
+
+  const validatePassword = (password) => {
+    const errors = [];
+    if (!password) {
+      errors.push("Password is required");
+    } else {
+      if (password.length < 8) {
+        errors.push("Password must be at least 8 characters long");
+      }
+      if (password.length > 20) {
+        errors.push("Password must not exceed 20 characters");
+      }
+      if (!/[a-z]/.test(password)) {
+        errors.push("Password must contain at least one lowercase letter");
+      }
+      if (!/[A-Z]/.test(password)) {
+        errors.push("Password must contain at least one uppercase letter");
+      }
+      if (!/[0-9]/.test(password)) {
+        errors.push("Password must contain at least one number");
+      }
+    }
+    return errors;
+  };
+
+  // Real-time validation handlers
+  const handleFullNameChange = (e) => {
+    const value = e.target.value;
+    setFullName(value);
+
+    const errors = validateFullName(value);
+    setFieldErrors((prev) => ({
+      ...prev,
+      fullName: errors.length > 0 ? errors[0] : null,
+    }));
+  };
+
+  const handleUsernameChange = (e) => {
+    const value = e.target.value;
+    setUsername(value);
+
+    const errors = validateUsername(value);
+    setFieldErrors((prev) => ({
+      ...prev,
+      username: errors.length > 0 ? errors[0] : null,
+    }));
+  };
+
+  const handleEmailChange = (e) => {
+    const value = e.target.value;
+    setEmail(value);
+
+    const errors = validateEmail(value);
+    setFieldErrors((prev) => ({
+      ...prev,
+      email: errors.length > 0 ? errors[0] : null,
+    }));
+  };
+
+  const handlePasswordChange = (e) => {
+    const value = e.target.value;
+    setPassword(value);
+
+    const errors = validatePassword(value);
+    setFieldErrors((prev) => ({
+      ...prev,
+      password: errors.length > 0 ? errors[0] : null,
+    }));
+  };
+
   const passwordStrength = getPasswordStrength(password);
   const strengthText = {
     weak: "Weak password",
@@ -59,29 +172,50 @@ const Register = () => {
     strong: "Strong password",
   };
 
+  // Enhanced form validation
+  const validateForm = () => {
+    const fullNameErrors = validateFullName(fullName);
+    const usernameErrors = validateUsername(username);
+    const emailErrors = validateEmail(email);
+    const passwordErrors = validatePassword(password);
+
+    const allErrors = {
+      fullName: fullNameErrors.length > 0 ? fullNameErrors[0] : null,
+      username: usernameErrors.length > 0 ? usernameErrors[0] : null,
+      email: emailErrors.length > 0 ? emailErrors[0] : null,
+      password: passwordErrors.length > 0 ? passwordErrors[0] : null,
+    };
+
+    setFieldErrors(allErrors);
+
+    // Check if any field has errors
+    const hasErrors = Object.values(allErrors).some((error) => error !== null);
+
+    if (!acceptTerms) {
+      setError("Please accept the terms and conditions");
+      return false;
+    }
+
+    if (hasErrors) {
+      setError("Please fix the errors above before submitting");
+      return false;
+    }
+
+    return true;
+  };
+
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!acceptTerms) {
-      setError("Please accept the terms and conditions");
-      return;
-    }
-
-    if (
-      !fullName.trim() ||
-      !username.trim() ||
-      !email.trim() ||
-      !password.trim()
-    ) {
-      setError("Please fill in all required fields");
+    if (!validateForm()) {
       return;
     }
 
     setIsLoading(true);
 
     try {
-      await authAPI.register(fullName, username, email, password);
+      await authAPI.register(fullName.trim(), username, email, password);
 
       // Store email for OTP verification
       localStorage.setItem("registrationEmail", email);
@@ -128,49 +262,81 @@ const Register = () => {
           <div className="form-group name-group">
             <input
               type="text"
-              className="form-input with-icon"
-              placeholder="Full name"
+              className={`form-input with-icon ${
+                fieldErrors.fullName ? "error" : ""
+              }`}
+              placeholder="Full name (max 12 characters)"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              onChange={handleFullNameChange}
               required
               autoComplete="name"
+              maxLength={15}
             />
+            {fieldErrors.fullName && (
+              <div className="field-error">
+                <i className="ri-error-warning-line"></i>
+                {fieldErrors.fullName}
+              </div>
+            )}
+            <div className="character-count">
+              {fullName.length}/12 characters
+            </div>
           </div>
 
           <div className="form-group username-group">
             <input
               type="text"
-              className="form-input with-icon"
-              placeholder="Username"
+              className={`form-input with-icon ${
+                fieldErrors.username ? "error" : ""
+              }`}
+              placeholder="Username (3-20 characters)"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={handleUsernameChange}
               required
               autoComplete="username"
+              maxLength={25}
             />
+            {fieldErrors.username && (
+              <div className="field-error">
+                <i className="ri-error-warning-line"></i>
+                {fieldErrors.username}
+              </div>
+            )}
           </div>
 
           <div className="form-group email-group">
             <input
               type="email"
-              className="form-input with-icon"
+              className={`form-input with-icon ${
+                fieldErrors.email ? "error" : ""
+              }`}
               placeholder="Email address"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={handleEmailChange}
               required
               autoComplete="email"
             />
+            {fieldErrors.email && (
+              <div className="field-error">
+                <i className="ri-error-warning-line"></i>
+                {fieldErrors.email}
+              </div>
+            )}
           </div>
 
           <div className="form-group password-group">
             <div className="password-input-container">
               <input
                 type={showPassword ? "text" : "password"}
-                className="form-input with-icon"
-                placeholder="Create password"
+                className={`form-input with-icon ${
+                  fieldErrors.password ? "error" : ""
+                }`}
+                placeholder="Create password (8-20 characters)"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={handlePasswordChange}
                 required
                 autoComplete="new-password"
+                maxLength={25}
               />
               <button
                 type="button"
@@ -182,13 +348,82 @@ const Register = () => {
                 ></i>
               </button>
             </div>
-            {password && (
+
+            {fieldErrors.password && (
+              <div className="field-error">
+                <i className="ri-error-warning-line"></i>
+                {fieldErrors.password}
+              </div>
+            )}
+
+            {password && !fieldErrors.password && (
               <div className="password-strength">
                 <div className={`strength-bar strength-${passwordStrength}`}>
                   <div className="strength-fill"></div>
                 </div>
                 <div className="strength-text">
                   {strengthText[passwordStrength]}
+                </div>
+              </div>
+            )}
+
+            {password && (
+              <div className="password-requirements">
+                <div className="requirements-list">
+                  <div
+                    className={`requirement ${
+                      password.length >= 8 ? "valid" : ""
+                    }`}
+                  >
+                    <i
+                      className={
+                        password.length >= 8 ? "ri-check-line" : "ri-close-line"
+                      }
+                    ></i>
+                    <span>At least 8 characters</span>
+                  </div>
+                  <div
+                    className={`requirement ${
+                      /[A-Z]/.test(password) ? "valid" : ""
+                    }`}
+                  >
+                    <i
+                      className={
+                        /[A-Z]/.test(password)
+                          ? "ri-check-line"
+                          : "ri-close-line"
+                      }
+                    ></i>
+                    <span>One uppercase letter</span>
+                  </div>
+                  <div
+                    className={`requirement ${
+                      /[a-z]/.test(password) ? "valid" : ""
+                    }`}
+                  >
+                    <i
+                      className={
+                        /[a-z]/.test(password)
+                          ? "ri-check-line"
+                          : "ri-close-line"
+                      }
+                    ></i>
+                    <span>One lowercase letter</span>
+                  </div>
+                  <div
+                    className={`requirement ${
+                      /[0-9]/.test(password) ? "valid" : ""
+                    }`}
+                  >
+                    <i
+                      className={
+                        /[0-9]/.test(password)
+                          ? "ri-check-line"
+                          : "ri-close-line"
+                      }
+                    ></i>
+                    <span>One number</span>
+                  </div>
                 </div>
               </div>
             )}
@@ -217,7 +452,11 @@ const Register = () => {
           <button
             type="submit"
             className="register-button"
-            disabled={isLoading || !acceptTerms}
+            disabled={
+              isLoading ||
+              !acceptTerms ||
+              Object.values(fieldErrors).some((error) => error !== null)
+            }
           >
             {isLoading ? (
               <>
