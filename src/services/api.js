@@ -526,50 +526,105 @@ export const userAPI = {
     return handleResponse(response);
   },
 
-  // Delete account with PIN (for OAuth users)
-  deleteAccountWithPin: async (authData) => {
+  // Verify password for account operations
+  verifyPassword: async (password) => {
     const response = await fetch(
-      `${API_BASE_URL}/api/v1/users/profile/delete-with-pin`,
+      `${API_BASE_URL}/api/v1/user/verify-password`,
       {
-        method: "DELETE",
-        headers: createHeaders(),
-        body: JSON.stringify(authData),
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getAuthToken()}`,
+        },
+        body: JSON.stringify({ password }),
       }
     );
-
-    // Clear auth data after successful deletion
-    if (response.ok) {
-      removeAuthToken();
-      // Clear all user data
-      if (typeof localStorage !== "undefined") {
-        localStorage.clear();
-      }
-    }
 
     return handleResponse(response);
   },
 
-  // Delete account with password (for local users)
-  deleteAccountWithPassword: async (authData) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/v1/users/profile/delete-with-password`,
-      {
-        method: "DELETE",
-        headers: createHeaders(),
-        body: JSON.stringify(authData),
-      }
-    );
-
-    // Clear auth data after successful deletion
-    if (response.ok) {
-      removeAuthToken();
-      // Clear all user data
-      if (typeof localStorage !== "undefined") {
-        localStorage.clear();
-      }
-    }
+  // Check if user is OAuth user
+  checkIsOAuthUser: async () => {
+    const response = await fetch(`${API_BASE_URL}/api/v1/users/is-oauth`, {
+      method: "GET",
+      headers: createHeaders(),
+    });
 
     return handleResponse(response);
+  },
+
+  // Delete account with password
+  deleteAccountWithPassword: async (data) => {
+    try {
+      // First get current user to get their ID
+      const currentUser = await userAPI.getCurrentUser();
+      if (!currentUser || !currentUser.id) {
+        throw new Error("Unable to get user information for deletion");
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/v1/users/users/${currentUser.id}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${getAuthToken()}`,
+          },
+          body: JSON.stringify(data),
+        }
+      );
+
+      // Clear auth data after successful deletion
+      if (response.ok) {
+        removeAuthToken();
+        // Clear all user data
+        if (typeof localStorage !== "undefined") {
+          localStorage.clear();
+        }
+      }
+
+      return handleResponse(response);
+    } catch (error) {
+      console.error("Error deleting account with password:", error);
+      throw error;
+    }
+  },
+
+  // Delete account with PIN
+  deleteAccountWithPin: async (data) => {
+    try {
+      // First get current user to get their ID
+      const currentUser = await userAPI.getCurrentUser();
+      if (!currentUser || !currentUser.id) {
+        throw new Error("Unable to get user information for deletion");
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/api/v1/users/users/${currentUser.id}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${getAuthToken()}`,
+          },
+          body: JSON.stringify(data),
+        }
+      );
+
+      // Clear auth data after successful deletion
+      if (response.ok) {
+        removeAuthToken();
+        // Clear all user data
+        if (typeof localStorage !== "undefined") {
+          localStorage.clear();
+        }
+      }
+
+      return handleResponse(response);
+    } catch (error) {
+      console.error("Error deleting account with PIN:", error);
+      throw error;
+    }
   },
 
   // Legacy delete account function (kept for compatibility)
@@ -584,30 +639,6 @@ export const userAPI = {
         "Either PIN or password is required for account deletion"
       );
     }
-  },
-
-  // Check if user is OAuth user
-  checkIsOAuthUser: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/v1/users/is-oauth`, {
-      method: "GET",
-      headers: createHeaders(),
-    });
-
-    return handleResponse(response);
-  },
-
-  // Verify password (for local users)
-  verifyPassword: async (password) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/v1/users/verify-password`,
-      {
-        method: "POST",
-        headers: createHeaders(),
-        body: JSON.stringify({ password }),
-      }
-    );
-
-    return handleResponse(response);
   },
 };
 

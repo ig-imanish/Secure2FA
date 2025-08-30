@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { userAPI, authAPI } from "../services/api";
 import { getUserInfoFromToken, cleanupLocalStorage } from "../utils/tokenUtils";
 import { usePinStatus } from "../hooks/usePinStatus";
+import DeleteAccountModal from "../components/DeleteAccountModal";
 import "../styles/components/Profile.css";
 
 const Profile = () => {
@@ -45,6 +46,9 @@ const Profile = () => {
   // Add verification state
   const [verificationLoading, setVerificationLoading] = useState(false);
   const [verificationMessage] = useState("");
+
+  // Modal state
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   // Fetch user data on component mount
   useEffect(() => {
@@ -383,33 +387,70 @@ const Profile = () => {
     }
   };
 
-  const handleDeleteAccount = async () => {
-    if (
-      window.confirm(
-        "Are you sure you want to delete your account? This action cannot be undone."
-      )
-    ) {
+  const handleDownloadData = async () => {
+    try {
       setLoading(true);
-      try {
-        await userAPI.deleteAccount();
-        setSuccessMessage("Account deleted successfully.");
-        setTimeout(() => {
-          // Redirect to login or home page after deletion
-          window.location.href = "/login";
-        }, 2000);
-      } catch (error) {
-        console.error("Error deleting account:", error);
-        setApiError("Failed to delete account. Please try again.");
-      } finally {
-        setLoading(false);
-      }
+      setApiError("");
+
+      // Create a comprehensive data export
+      const userData = {
+        profile: {
+          username: userInfo.username,
+          email: userInfo.email,
+          fullName: userInfo.fullName,
+          phoneNumber: userInfo.phoneNumber,
+          verified: userInfo.verified,
+          createdAt: new Date().toISOString(),
+        },
+        exportDate: new Date().toISOString(),
+        note: "This is your complete account data export from SecureTOTP",
+      };
+
+      // Convert to JSON string
+      const dataStr = JSON.stringify(userData, null, 2);
+
+      // Create blob and download
+      const dataBlob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(dataBlob);
+
+      // Create download link
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `secure2fa-data-export-${
+        new Date().toISOString().split("T")[0]
+      }.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Clean up
+      URL.revokeObjectURL(url);
+
+      setSuccessMessage("Data downloaded successfully");
+      setTimeout(() => setSuccessMessage(""), 3000);
+    } catch (error) {
+      console.error("Error downloading data:", error);
+      setApiError("Failed to download data. Please try again.");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleDeleteAccountSuccess = () => {
+    setShowDeleteModal(false);
+    setSuccessMessage(
+      "Account deletion process initiated. You will be redirected shortly."
+    );
+
+    // Clean up and redirect
+    setTimeout(() => {
+      cleanupLocalStorage();
+      window.location.href = "/login";
+    }, 2000);
   };
 
   return (
     <div className="profile-container">
-     
-
       {loading ? (
         <>
           <h1>Loading...</h1>
@@ -540,8 +581,7 @@ const Profile = () => {
                     <div className="avatar-container">
                       <img
                         src={
-                          userInfo.avatar ||
-                          "/src/assets/defualt-user-av.webp"
+                          userInfo.avatar || "/src/assets/defualt-user-av.webp"
                         }
                         alt="Profile Avatar"
                         className="profile-avatar"
@@ -889,9 +929,22 @@ const Profile = () => {
                         <h3>Download Data</h3>
                         <p>Download a copy of your account data</p>
                       </div>
-                      <button className="export-button" disabled>
-                        <i className="fas fa-download"></i>
-                        Download
+                      <button
+                        className="export-button"
+                        onClick={handleDownloadData}
+                        disabled={loading}
+                      >
+                        {loading ? (
+                          <>
+                            <i className="fas fa-spinner fa-spin"></i>
+                            Preparing...
+                          </>
+                        ) : (
+                          <>
+                            <i className="fas fa-download"></i>
+                            Download
+                          </>
+                        )}
                       </button>
                     </div>
 
@@ -902,7 +955,8 @@ const Profile = () => {
                       </div>
                       <button
                         className="delete-button"
-                        onClick={handleDeleteAccount}
+                        onClick={() => setShowDeleteModal(true)}
+                        disabled={loading}
                       >
                         <i className="fas fa-trash"></i>
                         Delete
@@ -922,6 +976,13 @@ const Profile = () => {
           Back to Dashboard
         </Link>
       </div>
+
+      {/* Delete Account Modal */}
+      <DeleteAccountModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onSuccess={handleDeleteAccountSuccess}
+      />
     </div>
   );
 };

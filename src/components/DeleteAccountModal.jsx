@@ -129,9 +129,11 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
       let result;
       if (isOAuthUser) {
         authData.pin = authValue;
+        console.log("Attempting to delete account with PIN...");
         result = await userAPI.deleteAccountWithPin(authData);
       } else {
         authData.password = authValue;
+        console.log("Attempting to delete account with password...");
         result = await userAPI.deleteAccountWithPassword(authData);
       }
 
@@ -144,13 +146,27 @@ const DeleteAccountModal = ({ isOpen, onClose, onSuccess }) => {
         onSuccess();
       }
 
+      // Clear all authentication data
+      localStorage.clear();
+
       // Redirect to login after a short delay
       setTimeout(() => {
         window.location.href = "/login";
       }, 2000);
     } catch (err) {
       console.error("Account deletion failed:", err);
-      setError(err.message || "Failed to delete account");
+
+      // Handle specific error messages
+      if (err.message && err.message.includes("Invalid confirmation text")) {
+        setError("Please type exactly: SUDO DELETE ACCOUNT");
+      } else if (
+        err.message &&
+        err.message.includes("Either PIN or password is required")
+      ) {
+        setError("Authentication is required for account deletion");
+      } else {
+        setError(err.message || "Failed to delete account. Please try again.");
+      }
     } finally {
       setIsLoading(false);
     }
